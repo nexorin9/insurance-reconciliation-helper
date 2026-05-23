@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保结算差异台账 - 申诉材料预览</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f5f6fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .dept-selector {
+            margin-bottom: 20px;
+        }
+        .dept-selector label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        .dept-selector select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .appeal-content {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 24px;
+            background: #fafafa;
+            min-height: 400px;
+        }
+        .appeal-content h1 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .appeal-content h2 {
+            color: #34495e;
+            font-size: 16px;
+            margin: 20px 0 12px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .appeal-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+        .appeal-content th {
+            background: #ecf0f1;
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .appeal-content td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .appeal-content ul {
+            margin: 12px 0;
+            padding-left: 24px;
+        }
+        .appeal-content li {
+            margin: 8px 0;
+            color: #555;
+        }
+        .appeal-meta {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px dashed #ccc;
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+        }
+        .btn-group {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-print {
+            background: #3498db;
+            color: white;
+        }
+        .btn-print:hover {
+            background: #2980b9;
+        }
+        .btn-back {
+            background: #95a5a6;
+            color: white;
+        }
+        .btn-back:hover {
+            background: #7f8c8d;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 16px;
+            color: #3498db;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← 返回首页</a>
+
+        <div class="header">
+            <h1>📝 申诉材料预览</h1>
+            <p>选择科室查看其申诉汇总材料，支持打印</p>
+        </div>
+
+        <div class="card">
+            <div class="dept-selector">
+                <label>选择科室：</label>
+                <select id="deptSelect" onchange="loadAppeal()">
+                    <option value="">请选择科室</option>
+                    <option value="D001">心内科</option>
+                    <option value="D002">神经内科</option>
+                    <option value="D003">呼吸内科</option>
+                    <option value="D004">消化内科</option>
+                    <option value="D005">普通外科</option>
+                    <option value="D006">骨科</option>
+                </select>
+            </div>
+
+            <div class="appeal-content" id="appealContent">
+                <p style="text-align: center; color: #999; margin-top: 200px;">
+                    请从上方下拉列表选择科室
+                </p>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-back" onclick="location.href='index.html'">返回首页</button>
+                <button class="btn btn-print" onclick="printAppeal()">🖨️ 打印申诉材料</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟科室申诉数据
+        const mockAppeals = {
+            'D001': {
+                dept_name: '心内科',
+                dept_code: 'D001',
+                total_diffs: 25,
+                total_amount: 42500.00,
+                type_distribution: [
+                    { type: '费用项目映射差异', count: 5, amount: 8000 },
+                    { type: '计费周期差异', count: 8, amount: 12000 },
+                    { type: '数量精度差异', count: 4, amount: 5500 },
+                    { type: '金额差异', count: 8, amount: 17000 }
+                ]
+            },
+            'D002': {
+                dept_name: '神经内科',
+                dept_code: 'D002',
+                total_diffs: 20,
+                total_amount: 32100.00,
+                type_distribution: [
+                    { type: '费用项目映射差异', count: 3, amount: 5000 },
+                    { type: '计费周期差异', count: 7, amount: 11000 },
+                    { type: '数量精度差异', count: 5, amount: 6100 },
+                    { type: '金额差异', count: 5, amount: 10000 }
+                ]
+            }
+        };
+
+        function loadAppeal() {
+            const deptCode = document.getElementById('deptSelect').value;
+            const contentEl = document.getElementById('appealContent');
+
+            if (!deptCode) {
+                contentEl.innerHTML = '<p style="text-align: center; color: #999; margin-top: 200px;">请从上方下拉列表选择科室</p>';
+                return;
+            }
+
+            const appeal = mockAppeals[deptCode];
+            if (!appeal) {
+                contentEl.innerHTML = '<p style="text-align: center; color: #999; margin-top: 200px;">该科室暂无申诉材料</p>';
+                return;
+            }
+
+            const typeRows = appeal.type_distribution.map(t =>
+                `<tr><td>${t.type}</td><td>${t.count}</td><td>${t.amount.toFixed(2)}元</td></tr>`
+            ).join('');
+
+            contentEl.innerHTML = `
+                <h1>${appeal.dept_name}医保结算差异申诉汇总</h1>
+
+                <h2>基本信息</h2>
+                <table>
+                    <tr><th style="width: 120px;">科室代码</th><td>${appeal.dept_code}</td></tr>
+                    <tr><th>科室名称</th><td>${appeal.dept_name}</td></tr>
+                    <tr><th>差异总条数</th><td>${appeal.total_diffs} 条</td></tr>
+                    <tr><th>差异总金额</th><td style="color: #e74c3c; font-weight: bold;">${appeal.total_amount.toFixed(2)} 元</td></tr>
+                </table>
+
+                <h2>差异类型分布</h2>
+                <table>
+                    <thead>
+                        <tr><th>差异类型</th><th>条数</th><th>金额</th></tr>
+                    </thead>
+                    <tbody>
+                        ${typeRows}
+                    </tbody>
+                </table>
+
+                <h2>申诉理由</h2>
+                <p>经核查，上述差异系我院信息系统与医保平台对接过程中产生的口径差异，非主观故意。建议结合系统整改措施予以认可。</p>
+
+                <h2>整改措施</h2>
+                <ul>
+                    <li>信息科已排查系统对接问题，更新费用项目对照表；</li>
+                    <li>医保办加强日清日结对账，发现问题及时反馈；</li>
+                    <li>计划于下月完成全量历史数据排查。</li>
+                </ul>
+
+                <h2>附件清单</h2>
+                <ul>
+                    <li>科室差异明细表（${appeal.dept_code}_差异明细.csv）</li>
+                    <li>单项申诉材料（见各单项.txt文件）</li>
+                </ul>
+
+                <div class="appeal-meta">
+                    本汇总由系统自动生成 | 生成时间：${new Date().toLocaleString('zh-CN')}
+                </div>
+            `;
+        }
+
+        function printAppeal() {
+            window.print();
+        }
+    </script>
+</body>
+</html>

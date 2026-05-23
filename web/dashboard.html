@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保结算差异台账 - 科室差异看板</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .stat:last-child {
+            border-bottom: none;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .stat-value.red { color: #e74c3c; }
+        .stat-value.yellow { color: #f39c12; }
+        .stat-value.green { color: #27ae60; }
+        .stat-value.blue { color: #3498db; }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 16px;
+        }
+        .dept-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .dept-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f5f5f5;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dept-item:hover {
+            background: #f8f9fa;
+        }
+        .dept-name {
+            font-weight: 500;
+            color: #333;
+        }
+        .dept-stats {
+            text-align: right;
+        }
+        .dept-count {
+            font-size: 14px;
+            color: #666;
+        }
+        .dept-amount {
+            font-size: 16px;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .badge-red { background: #ffeaea; color: #e74c3c; }
+        .badge-yellow { background: #fff8e6; color: #f39c12; }
+        .badge-blue { background: #e8f4fc; color: #3498db; }
+        .badge-green { background: #e8f8ed; color: #27ae60; }
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 16px;
+        }
+        .refresh-btn:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 医保结算差异台账 - 科室差异看板</h1>
+            <p>实时展示各科室医保结算差异情况，帮助医保办快速定位问题科室</p>
+            <button class="refresh-btn" onclick="loadData()">🔄 刷新数据</button>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2>📊 总体概览</h2>
+                <div class="stat">
+                    <span class="stat-label">差异总条数</span>
+                    <span class="stat-value yellow" id="totalCount">-</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">涉及科室数</span>
+                    <span class="stat-value blue" id="deptCount">-</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">差异总金额</span>
+                    <span class="stat-value red" id="totalAmount">-</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📈 差异类型分布</h2>
+                <div class="chart-container">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🏆 科室差异排名 TOP 5</h2>
+                <div class="chart-container">
+                    <canvas id="deptChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 科室明细</h2>
+            <div class="dept-list" id="deptList">
+                <div class="dept-item">
+                    <span class="dept-name">加载中...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let typeChart = null;
+        let deptChart = null;
+
+        function loadData() {
+            // 模拟数据加载（实际应从CSV/JSON读取）
+            const mockData = {
+                totalCount: 86,
+                deptCount: 5,
+                totalAmount: 125680.50,
+                byType: {
+                    mapping: { count: 15, amount: 25000 },
+                    cycle: { count: 22, amount: 35680 },
+                    precision: { count: 18, amount: 15000 },
+                    amount: { count: 31, amount: 50000.50 }
+                },
+                byDept: [
+                    { name: '心内科', code: 'D001', count: 25, amount: 42500 },
+                    { name: '神经内科', code: 'D002', count: 20, amount: 32100 },
+                    { name: '普通外科', code: 'D005', count: 18, amount: 28000 },
+                    { name: '骨科', code: 'D006', count: 15, amount: 15080 },
+                    { name: 'ICU', code: 'D010', count: 8, amount: 8000.50 }
+                ]
+            };
+
+            updateDashboard(mockData);
+        }
+
+        function updateDashboard(data) {
+            // 更新总体概览
+            document.getElementById('totalCount').textContent = data.totalCount + ' 条';
+            document.getElementById('deptCount').textContent = data.deptCount + ' 个';
+            document.getElementById('totalAmount').textContent = data.totalAmount.toFixed(2) + ' 元';
+
+            // 更新类型分布饼图
+            const typeLabels = {
+                mapping: '映射差异',
+                cycle: '周期差异',
+                precision: '精度差异',
+                amount: '金额差异'
+            };
+
+            const typeLabelsArr = Object.keys(data.byType).map(k => typeLabels[k]);
+            const typeCountsArr = Object.values(data.byType).map(v => v.count);
+            const typeColors = ['#e74c3c', '#f39c12', '#3498db', '#27ae60'];
+
+            if (typeChart) {
+                typeChart.destroy();
+            }
+
+            const typeCtx = document.getElementById('typeChart').getContext('2d');
+            typeChart = new Chart(typeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: typeLabelsArr,
+                    datasets: [{
+                        data: typeCountsArr,
+                        backgroundColor: typeColors
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+
+            // 更新科室排名柱状图
+            const deptNamesArr = data.byDept.map(d => d.name);
+            const deptAmountsArr = data.byDept.map(d => d.amount);
+
+            if (deptChart) {
+                deptChart.destroy();
+            }
+
+            const deptCtx = document.getElementById('deptChart').getContext('2d');
+            deptChart = new Chart(deptCtx, {
+                type: 'bar',
+                data: {
+                    labels: deptNamesArr,
+                    datasets: [{
+                        label: '差异金额（元）',
+                        data: deptAmountsArr,
+                        backgroundColor: '#e74c3c'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // 更新科室列表
+            const deptListEl = document.getElementById('deptList');
+            deptListEl.innerHTML = data.byDept.map(dept => `
+                <div class="dept-item">
+                    <span class="dept-name">${dept.name} <span class="badge badge-blue">${dept.code}</span></span>
+                    <div class="dept-stats">
+                        <div class="dept-count">${dept.count} 条差异</div>
+                        <div class="dept-amount">${dept.amount.toFixed(2)} 元</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 页面加载时获取数据
+        window.onload = loadData;
+    </script>
+</body>
+</html>

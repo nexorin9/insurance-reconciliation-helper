@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保结算差异台账生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 48px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+        .header p {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .header .subtitle {
+            color: #999;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        .feature {
+            padding: 24px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+        .feature-icon {
+            font-size: 40px;
+            margin-bottom: 16px;
+        }
+        .feature h3 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+        .feature p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .nav-link {
+            display: block;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+        .nav-link:hover {
+            opacity: 0.9;
+        }
+        .nav-link .arrow {
+            float: right;
+        }
+        .nav-link.dashboard { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); }
+        .nav-link.table { background: linear-gradient(135deg, #27ae60 0%, #219a52 100%); }
+        .nav-link.appeal { background: linear-gradient(135deg, #f39c12 0%, #d68910 100%); }
+        .footer {
+            text-align: center;
+            padding-top: 24px;
+            border-top: 1px solid #eee;
+            color: #999;
+            font-size: 12px;
+        }
+        .tech-stack {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .tech-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #ecf0f1;
+            color: #555;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .tech-badge.python { background: #3776ab; color: white; }
+        .tech-badge.node { background: #339933; color: white; }
+        .tech-badge.chartjs { background: #ff6384; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>🏥 医保结算差异台账生成器</h1>
+                <p>自动对比HIS结算数据与医保平台回传数据<br>生成差异台账对照表与科室级申诉材料</p>
+                <p class="subtitle">Insurance Reconciliation Helper</p>
+            </div>
+
+            <div class="tech-stack">
+                <span class="tech-badge python">Python</span>
+                <span class="tech-badge node">Node.js</span>
+                <span class="tech-badge chartjs">Chart.js</span>
+                <span class="tech-badge">Rich CLI</span>
+                <span class="tech-badge">DataTables</span>
+            </div>
+
+            <div class="features">
+                <div class="feature">
+                    <div class="feature-icon">📊</div>
+                    <h3>数据模拟层</h3>
+                    <p>模拟HIS结算与医保回传数据，支持植入映射差异、周期差异、精度差异三种口径差异</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⚙️</div>
+                    <h3>规则引擎</h3>
+                    <p>可配置的差异检测规则，自动识别费用项目映射差、计费周期差、数量精度差</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">📋</div>
+                    <h3>台账生成</h3>
+                    <p>分层汇总表（科室/费用项目/差异类型）+ 科室级差异明细台账</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">📝</div>
+                    <h3>申诉材料</h3>
+                    <p>自动生成科室级申诉汇总材料，对账说明语气，符合医保实务习惯</p>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="dashboard.html" class="nav-link dashboard">
+                    📈 科室差异看板
+                    <span class="arrow">→</span>
+                </a>
+                <a href="diff_table.html" class="nav-link table">
+                    📋 差异明细表
+                    <span class="arrow">→</span>
+                </a>
+                <a href="appeal_preview.html" class="nav-link appeal">
+                    📝 申诉材料预览
+                    <span class="arrow">→</span>
+                </a>
+            </nav>
+
+            <div class="footer">
+                <p>医保结算差异台账生成器 | Insurance Reconciliation Helper</p>
+                <p>支持 CLI / Web 双界面 | 数据模拟 · 差异检测 · 台账生成 · 申诉辅助</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "mapping_diff_threshold": 0.0,
+  "cycle_diff_threshold_days": 3,
+  "precision_diff_threshold": 0.001,
+  "amount_diff_threshold_pct": 0.01,
+  "fee_item_mapping": {
+    "F001": "F001",
+    "F002": "F002",
+    "F003": "F003",
+    "F004": "F004",
+    "F005": "F005",
+    "F006": "F006",
+    "F007": "F007",
+    "F008": "F008",
+    "F009": "F009",
+    "F010": "F010"
+  },
+  "description": {
+    "mapping_diff_threshold": "费用项目映射差异阈值（0表示严格匹配）",
+    "cycle_diff_threshold_days": "计费周期差异容忍天数",
+    "precision_diff_threshold": "数量精度差异阈值",
+    "amount_diff_threshold_pct": "金额差异百分比阈值（1%=0.01）",
+    "fee_item_mapping": "标准费用项目映射表（HIS代码 -> 医保代码）"
+  }
+}

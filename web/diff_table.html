@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保结算差异台账 - 差异明细表</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f5f6fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .filters {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .filter-group label {
+            font-size: 12px;
+            color: #666;
+        }
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            min-width: 150px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-export {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-export:hover {
+            background: #219a52;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .badge-mapping { background: #ffeaea; color: #e74c3c; }
+        .badge-cycle { background: #fff8e6; color: #f39c12; }
+        .badge-precision { background: #e8f4fc; color: #3498db; }
+        .badge-amount { background: #e8f8ed; color: #27ae60; }
+        .amount-negative { color: #e74c3c; }
+        .amount-positive { color: #27ae60; }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 16px;
+            color: #3498db;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← 返回首页</a>
+
+        <div class="header">
+            <h1>📋 差异明细表</h1>
+            <p>可按科室、差异类型筛选，查看详细的差异记录</p>
+        </div>
+
+        <div class="card">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>科室筛选</label>
+                    <select id="deptFilter">
+                        <option value="">全部科室</option>
+                        <option value="D001">心内科</option>
+                        <option value="D002">神经内科</option>
+                        <option value="D003">呼吸内科</option>
+                        <option value="D004">消化内科</option>
+                        <option value="D005">普通外科</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>差异类型</label>
+                    <select id="typeFilter">
+                        <option value="">全部类型</option>
+                        <option value="mapping">费用项目映射差异</option>
+                        <option value="cycle">计费周期差异</option>
+                        <option value="precision">数量精度差异</option>
+                        <option value="amount">金额差异</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-export" onclick="exportCSV()">📥 导出CSV</button>
+
+            <table id="diffTable" class="display">
+                <thead>
+                    <tr>
+                        <th>住院号</th>
+                        <th>科室</th>
+                        <th>费用项目</th>
+                        <th>差异类型</th>
+                        <th>HIS值</th>
+                        <th>医保值</th>
+                        <th>差异金额</th>
+                        <th>说明</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 数据将通过JS动态加载 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script>
+        // 模拟差异数据
+        const mockDiffs = [
+            { admission_id: 'AH20250217803', dept: '心内科', fee_item: '西药费', diff_type: 'mapping', his_value: 'F001', ins_value: 'F009', diff_amount: 0, description: '费用项目映射差异' },
+            { admission_id: 'AH20250411631', dept: '神经内科', fee_item: '手术费', diff_type: 'cycle', his_value: '2025-02-15', ins_value: '2025-02-17', diff_amount: 0, description: '计费周期差异2天' },
+            { admission_id: 'AH20250322345', dept: '普通外科', fee_item: '检查费', diff_type: 'precision', his_value: '5', ins_value: '5.5', diff_amount: 250.00, description: '数量精度差异' },
+            { admission_id: 'AH20250401892', dept: '心内科', fee_item: '化验费', diff_type: 'amount', his_value: '1250.00', ins_value: '1180.50', diff_amount: 69.50, description: '金额差异' },
+            { admission_id: 'AH20250329761', dept: '骨科', fee_item: '材料费', diff_type: 'mapping', his_value: 'F009', ins_value: 'F001', diff_amount: 0, description: '费用项目映射差异' },
+        ];
+
+        function loadTable() {
+            const tableBody = document.getElementById('tableBody');
+            const deptFilter = document.getElementById('deptFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+
+            let filteredData = mockDiffs;
+
+            if (deptFilter) {
+                filteredData = filteredData.filter(d => d.dept.includes(deptFilter));
+            }
+            if (typeFilter) {
+                filteredData = filteredData.filter(d => d.diff_type === typeFilter);
+            }
+
+            tableBody.innerHTML = filteredData.map(diff => {
+                const badgeClass = 'badge-' + diff.diff_type;
+                const typeNames = {
+                    mapping: '映射差异',
+                    cycle: '周期差异',
+                    precision: '精度差异',
+                    amount: '金额差异'
+                };
+                const diffAmountStr = diff.diff_amount > 0
+                    ? `<span class="amount-negative">-${diff.diff_amount.toFixed(2)}</span>`
+                    : diff.diff_amount < 0
+                        ? `<span class="amount-positive">+${Math.abs(diff.diff_amount).toFixed(2)}</span>`
+                        : '-';
+
+                return `
+                    <tr>
+                        <td>${diff.admission_id}</td>
+                        <td>${diff.dept}</td>
+                        <td>${diff.fee_item}</td>
+                        <td><span class="badge ${badgeClass}">${typeNames[diff.diff_type]}</span></td>
+                        <td>${diff.his_value}</td>
+                        <td>${diff.ins_value}</td>
+                        <td>${diffAmountStr}</td>
+                        <td>${diff.description}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 初始化DataTable
+            if ($.fn.DataTable.isDataTable('#diffTable')) {
+                $('#diffTable').DataTable().destroy();
+            }
+            $('#diffTable').DataTable({
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/zh-CN.json'
+                }
+            });
+        }
+
+        function exportCSV() {
+            const rows = [['住院号', '科室', '费用项目', '差异类型', 'HIS值', '医保值', '差异金额', '说明']];
+            const tableBody = document.getElementById('tableBody');
+            const trs = tableBody.querySelectorAll('tr');
+
+            trs.forEach(tr => {
+                const tds = tr.querySelectorAll('td');
+                const row = Array.from(tds).map(td => td.textContent.trim());
+                rows.push(row);
+            });
+
+            const csvContent = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'diff_records.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 绑定筛选事件
+        document.getElementById('deptFilter').addEventListener('change', loadTable);
+        document.getElementById('typeFilter').addEventListener('change', loadTable);
+
+        // 页面加载时初始化
+        window.onload = loadTable;
+    </script>
+</body>
+</html>
